@@ -21,7 +21,11 @@ import com.pico.music.core.unified.SearchFilter
 import com.pico.music.core.unified.StreamQuality
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.statement.bodyAsText
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
 
 /**
  * Manages the InnertubeX KMP client and stream extraction stack for PICO Music.
@@ -42,7 +46,22 @@ class InnertubeXClientManager {
     }
 
     private val httpClient: HttpClient by lazy {
-        HttpClient(OkHttp)
+        HttpClient(OkHttp) {
+            install(ContentNegotiation) {
+                json(
+                    Json {
+                        ignoreUnknownKeys = true
+                        encodeDefaults = true
+                        explicitNulls = false
+                    }
+                )
+            }
+            install(HttpTimeout) {
+                requestTimeoutMillis = 20_000
+                connectTimeoutMillis = 12_000
+                socketTimeoutMillis = 20_000
+            }
+        }
     }
 
     val innerTube: InnerTube by lazy {
